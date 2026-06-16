@@ -1,0 +1,359 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>AutoCôte — Achète et revends au bon moment</title>
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Syne:wght@700;800&display=swap" rel="stylesheet" />
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.js"></script>
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+  :root {
+    --bg: #0D0F12;
+    --surface: #161A1F;
+    --surface2: #1E242C;
+    --border: rgba(255,255,255,0.07);
+    --border-strong: rgba(255,255,255,0.13);
+    --text: #F0EDE8;
+    --text-muted: #7A8290;
+    --text-dim: #444C58;
+    --accent: #C8F135;
+    --green: #3DDC84;
+    --red: #FF6B5B;
+    --amber: #F5A623;
+    --radius: 10px;
+    --radius-lg: 16px;
+  }
+  html { scroll-behavior: smooth; }
+  body { background: var(--bg); color: var(--text); font-family: 'Inter', sans-serif; font-size: 15px; line-height: 1.6; min-height: 100vh; }
+
+  nav {
+    position: sticky; top: 0; z-index: 100;
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 0 2rem; height: 60px;
+    background: rgba(13,15,18,0.92); backdrop-filter: blur(12px);
+    border-bottom: 1px solid var(--border);
+  }
+  .nav-logo { font-family: 'Syne', sans-serif; font-size: 20px; font-weight: 800; letter-spacing: -0.02em; color: var(--text); text-decoration: none; }
+  .nav-logo span { color: var(--accent); }
+  .nav-links { display: flex; gap: 2rem; list-style: none; }
+  .nav-links a { color: var(--text-muted); text-decoration: none; font-size: 14px; transition: color .2s; }
+  .nav-links a:hover { color: var(--text); }
+
+  .hero { max-width: 860px; margin: 0 auto; padding: 7rem 2rem 5rem; text-align: center; }
+  .eyebrow {
+    display: inline-flex; align-items: center; gap: 6px;
+    font-size: 12px; font-weight: 500; letter-spacing: .1em; text-transform: uppercase;
+    color: var(--accent); background: rgba(200,241,53,0.08);
+    border: 1px solid rgba(200,241,53,0.2); padding: 5px 14px; border-radius: 100px; margin-bottom: 2rem;
+  }
+  .eyebrow::before { content: ''; width: 6px; height: 6px; background: var(--accent); border-radius: 50%; }
+  h1 { font-family: 'Syne', sans-serif; font-size: clamp(2.2rem, 6vw, 3.8rem); font-weight: 800; line-height: 1.1; letter-spacing: -0.03em; margin-bottom: 1.25rem; }
+  h1 em { font-style: normal; color: var(--accent); }
+  .hero-sub { font-size: 17px; color: var(--text-muted); max-width: 560px; margin: 0 auto 3rem; line-height: 1.7; }
+
+  .search-card { background: var(--surface); border: 1px solid var(--border-strong); border-radius: var(--radius-lg); padding: 2rem; max-width: 700px; margin: 0 auto; }
+  .search-row { display: flex; gap: 10px; margin-bottom: 12px; }
+  .search-input { flex: 1; height: 48px; background: var(--surface2); border: 1px solid var(--border-strong); border-radius: var(--radius); color: var(--text); font-family: 'Inter', sans-serif; font-size: 15px; padding: 0 16px; outline: none; transition: border-color .2s; }
+  .search-input:focus { border-color: var(--accent); }
+  .search-input::placeholder { color: var(--text-dim); }
+  .search-select { height: 48px; background: var(--surface2); border: 1px solid var(--border-strong); border-radius: var(--radius); color: var(--text); font-family: 'Inter', sans-serif; font-size: 14px; padding: 0 12px; outline: none; cursor: pointer; }
+  .search-select option { background: #1E242C; }
+  .btn-primary { height: 48px; padding: 0 24px; background: var(--accent); color: #0D0F12; font-family: 'Inter', sans-serif; font-size: 14px; font-weight: 600; border: none; border-radius: var(--radius); cursor: pointer; white-space: nowrap; transition: background .2s, transform .1s; display: flex; align-items: center; gap: 8px; }
+  .btn-primary:hover { background: #d4f84a; }
+  .btn-primary:active { transform: scale(0.98); }
+  .btn-primary:disabled { opacity: .4; cursor: not-allowed; transform: none; }
+  .status-bar { display: flex; align-items: center; gap: 8px; font-size: 13px; color: var(--text-muted); min-height: 20px; margin-top: 6px; }
+  .spinner { width: 14px; height: 14px; border: 2px solid var(--border-strong); border-top-color: var(--accent); border-radius: 50%; animation: spin .8s linear infinite; flex-shrink: 0; }
+  @keyframes spin { to { transform: rotate(360deg); } }
+
+  .results-section { max-width: 860px; margin: 3rem auto 0; padding: 0 2rem; display: none; }
+  .results-section.visible { display: block; }
+  .section-eyebrow { font-size: 11px; font-weight: 600; letter-spacing: .1em; text-transform: uppercase; color: var(--text-dim); margin-bottom: 14px; }
+
+  .metrics-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 12px; margin-bottom: 2rem; }
+  .metric { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 16px 18px; }
+  .metric .mlabel { font-size: 12px; color: var(--text-muted); margin-bottom: 6px; }
+  .metric .mval { font-size: 22px; font-weight: 700; color: var(--text); font-family: 'Syne', sans-serif; }
+  .metric .msub { font-size: 11px; color: var(--text-dim); margin-top: 3px; }
+  .metric.good .mval { color: var(--green); }
+  .metric.warn .mval { color: var(--amber); }
+  .metric.bad .mval { color: var(--red); }
+
+  .verdict { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius-lg); padding: 20px 22px; margin-bottom: 2rem; }
+  .verdict-title { font-family: 'Syne', sans-serif; font-size: 17px; font-weight: 700; margin-bottom: 14px; }
+  .verdict-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; font-size: 13px; }
+  .verdict-item { display: flex; align-items: flex-start; gap: 8px; margin-bottom: 8px; }
+  .vicon { width: 18px; height: 18px; border-radius: 50%; display: flex; align-items: center; justify-content: center; flex-shrink: 0; margin-top: 1px; font-size: 10px; font-weight: 700; }
+  .vicon.pos { background: rgba(61,220,132,.15); color: var(--green); }
+  .vicon.neg { background: rgba(245,166,35,.15); color: var(--amber); }
+
+  .annonces-list { margin-bottom: 2rem; }
+  .annonce-row { display: flex; align-items: center; justify-content: space-between; padding: 12px 0; border-bottom: 1px solid var(--border); font-size: 13px; }
+  .annonce-row:last-child { border-bottom: none; }
+  .annonce-left { display: flex; align-items: center; gap: 12px; }
+  .annonce-km { color: var(--text); font-weight: 500; }
+  .annonce-age { color: var(--text-muted); }
+  .annonce-right { display: flex; align-items: center; gap: 12px; }
+  .badge { font-size: 11px; font-weight: 500; padding: 3px 10px; border-radius: 100px; }
+  .badge-good { background: rgba(61,220,132,.12); color: var(--green); border: 1px solid rgba(61,220,132,.25); }
+  .badge-warn { background: rgba(245,166,35,.12); color: var(--amber); border: 1px solid rgba(245,166,35,.25); }
+  .badge-bad  { background: rgba(255,107,91,.12); color: var(--red); border: 1px solid rgba(255,107,91,.25); }
+  .annonce-prix { font-weight: 600; font-size: 15px; font-family: 'Syne', sans-serif; }
+
+  .chart-card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius-lg); padding: 20px; margin-bottom: 2rem; }
+  .chart-legend { display: flex; gap: 20px; margin-bottom: 14px; flex-wrap: wrap; }
+  .legend-item { display: flex; align-items: center; gap: 6px; font-size: 12px; color: var(--text-muted); }
+  .legend-dot { width: 10px; height: 10px; border-radius: 50%; flex-shrink: 0; }
+  .chart-wrap { position: relative; width: 100%; height: 300px; }
+
+  .zones-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin-bottom: 3rem; }
+  .zone-card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius-lg); padding: 20px; }
+  .zone-card.buy { border-top: 3px solid var(--green); }
+  .zone-card.sell { border-top: 3px solid var(--red); }
+  .zone-title { font-size: 14px; font-weight: 600; margin-bottom: 10px; }
+  .zone-title.buy { color: var(--green); }
+  .zone-title.sell { color: var(--red); }
+  .zone-body { font-size: 13px; color: var(--text-muted); line-height: 1.6; }
+  .zone-body strong { color: var(--text); }
+
+  .how-section { max-width: 860px; margin: 2rem auto 6rem; padding: 0 2rem; }
+  .how-title { font-family: 'Syne', sans-serif; font-size: 1.8rem; font-weight: 800; letter-spacing: -0.02em; margin-bottom: 2rem; }
+  .steps { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; }
+  .step { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius-lg); padding: 22px; }
+  .step-num { font-family: 'Syne', sans-serif; font-size: 28px; font-weight: 800; color: var(--accent); margin-bottom: 10px; opacity: .4; }
+  .step-title { font-size: 15px; font-weight: 600; margin-bottom: 6px; }
+  .step-body { font-size: 13px; color: var(--text-muted); line-height: 1.5; }
+
+  .divider { max-width: 860px; margin: 3rem auto; padding: 0 2rem; border: none; border-top: 1px solid var(--border); }
+  .src-note { font-size: 11px; color: var(--text-dim); margin-top: 8px; }
+  footer { border-top: 1px solid var(--border); padding: 2rem; text-align: center; font-size: 13px; color: var(--text-dim); }
+  footer span { color: var(--accent); }
+
+  @media (max-width: 600px) {
+    .search-row { flex-wrap: wrap; }
+    .search-select { flex: 1; }
+    .verdict-grid, .zones-grid, .steps { grid-template-columns: 1fr; }
+    .nav-links { display: none; }
+  }
+</style>
+</head>
+<body>
+
+<nav>
+  <a href="#" class="nav-logo">Auto<span>Côte</span></a>
+  <ul class="nav-links">
+    <li><a href="#analyse">Analyser</a></li>
+    <li><a href="#comment">Comment ça marche</a></li>
+  </ul>
+</nav>
+
+<section class="hero" id="analyse">
+  <div class="eyebrow">Données marché France 2025–2026</div>
+  <h1>Achète au bon moment,<br/>revends <em>au bon prix.</em></h1>
+  <p class="hero-sub">Entre un modèle, on analyse les cotes réelles du marché français et on te dit exactement quand acheter et quand revendre pour faire une affaire.</p>
+
+  <div class="search-card">
+    <div class="search-row">
+      <input type="text" class="search-input" id="carInput" placeholder="Ex: Peugeot 308, Golf 7, Dacia Duster, 3008..." />
+      <select class="search-select" id="budgetRange">
+        <option value="all">Tous budgets</option>
+        <option value="5000">Max 5 000 €</option>
+        <option value="10000">Max 10 000 €</option>
+        <option value="15000">Max 15 000 €</option>
+        <option value="20000">Max 20 000 €</option>
+        <option value="30000">Max 30 000 €</option>
+      </select>
+      <button class="btn-primary" id="searchBtn" onclick="startSearch()">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
+        Analyser
+      </button>
+    </div>
+    <div class="status-bar" id="statusBar"></div>
+  </div>
+</section>
+
+<section class="results-section" id="resultsSection">
+  <div class="section-eyebrow" id="resultsEyebrow">Analyse de marché</div>
+  <div class="metrics-grid" id="metricsBox"></div>
+  <div class="verdict" id="verdictBox"></div>
+  <div class="section-eyebrow" style="margin-top:2rem">Annonces représentatives</div>
+  <div class="annonces-list" id="annoncesBox"></div>
+  <div class="chart-card">
+    <div class="section-eyebrow" style="margin-bottom:14px">Prix vs kilométrage</div>
+    <div class="chart-legend">
+      <div class="legend-item"><div class="legend-dot" style="background:#3DDC84"></div>Zone d'achat idéale</div>
+      <div class="legend-item"><div class="legend-dot" style="background:#5B8FF9"></div>Zone acceptable</div>
+      <div class="legend-item"><div class="legend-dot" style="background:#FF6B5B"></div>À éviter</div>
+    </div>
+    <div class="chart-wrap">
+      <canvas id="mktChart" role="img" aria-label="Graphique prix versus kilométrage">Données marché.</canvas>
+    </div>
+  </div>
+  <div class="zones-grid">
+    <div class="zone-card buy">
+      <div class="zone-title buy">Meilleur moment pour acheter</div>
+      <div class="zone-body" id="buyZone"></div>
+    </div>
+    <div class="zone-card sell">
+      <div class="zone-title sell">Meilleur moment pour revendre</div>
+      <div class="zone-body" id="sellZone"></div>
+    </div>
+  </div>
+  <p class="src-note" id="srcNote"></p>
+</section>
+
+<hr class="divider" />
+
+<section class="how-section" id="comment">
+  <div class="how-title">Comment ça marche</div>
+  <div class="steps">
+    <div class="step">
+      <div class="step-num">01</div>
+      <div class="step-title">Tu entres un modèle</div>
+      <div class="step-body">Tape n'importe quel modèle du marché français — citadine, SUV, berline, utilitaire.</div>
+    </div>
+    <div class="step">
+      <div class="step-num">02</div>
+      <div class="step-title">Le serveur analyse</div>
+      <div class="step-body">L'IA interroge les cotes réelles (Argus, LaCentrale, AutoScout24) via ta clé API sécurisée côté serveur. Rien n'est exposé au navigateur.</div>
+    </div>
+    <div class="step">
+      <div class="step-num">03</div>
+      <div class="step-title">Tu sais quoi faire</div>
+      <div class="step-body">Zone d'achat idéale en km, seuil de revente, alertes spécifiques au modèle et prix juste du marché.</div>
+    </div>
+  </div>
+</section>
+
+<footer>
+  <p>AutoCôte — données marché France 2025-2026 · Propulsé par <span>IA</span></p>
+  <p style="margin-top:6px">Les prix sont indicatifs. Toujours vérifier sur LaCentrale ou AutoScout24.</p>
+</footer>
+
+<script>
+let chartInst = null;
+
+function setStatus(msg, spin) {
+  const bar = document.getElementById('statusBar');
+  bar.innerHTML = spin
+    ? '<div class="spinner"></div><span>' + msg + '</span>'
+    : (msg ? '<span>' + msg + '</span>' : '');
+}
+
+function fmt(n) { return Math.round(n).toLocaleString('fr-FR') + '\u00a0€'; }
+function fmtKm(n) { return Math.round(n).toLocaleString('fr-FR') + '\u00a0km'; }
+
+async function startSearch() {
+  const car = document.getElementById('carInput').value.trim();
+  if (!car) { document.getElementById('carInput').focus(); return; }
+  const budget = document.getElementById('budgetRange').value;
+  const btn = document.getElementById('searchBtn');
+
+  btn.disabled = true;
+  document.getElementById('resultsSection').classList.remove('visible');
+  setStatus('Analyse du marché en cours\u2026', true);
+
+  try {
+    const resp = await fetch('/api/analyse', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ modele: car, budget })
+    });
+
+    if (!resp.ok) {
+      const err = await resp.json();
+      throw new Error(err.error || 'Erreur serveur');
+    }
+
+    const d = await resp.json();
+    renderResults(d);
+    setStatus('');
+  } catch(e) {
+    setStatus('Erreur : ' + e.message);
+  }
+
+  btn.disabled = false;
+}
+
+function renderResults(d) {
+  document.getElementById('resultsSection').classList.add('visible');
+  document.getElementById('resultsEyebrow').textContent = 'Analyse — ' + d.modele;
+  document.getElementById('resultsSection').scrollIntoView({ behavior: 'smooth', block: 'start' });
+
+  const coteClass = d.coteActuelle === 'bonne' ? 'good' : d.coteActuelle === 'moyenne' ? 'warn' : 'bad';
+  const coteLabel = d.coteActuelle === 'bonne' ? 'Bonne affaire' : d.coteActuelle === 'moyenne' ? 'Prix du marché' : 'Marché tendu';
+
+  document.getElementById('metricsBox').innerHTML =
+    mkMetric('Prix moyen', fmt(d.prixMoyen), fmt(d.prixMin) + ' — ' + fmt(d.prixMax), '') +
+    mkMetric('Km moyen', fmtKm(d.kmMoyen), 'kilométrage typique', '') +
+    mkMetric('Cote actuelle', coteLabel, 'marché FR 2025', coteClass) +
+    mkMetric('Dépréciation an 1', '-' + Math.round(d.depreciationAn1) + '%', '-' + Math.round(d.depreciationTotal5ans) + '% sur 5 ans', 'warn');
+
+  const pos = (d.pointsForts || []).map(p =>
+    '<div class="verdict-item"><div class="vicon pos">+</div><span>' + p + '</span></div>'
+  ).join('');
+  const neg = (d.alertes || []).map(a =>
+    '<div class="verdict-item"><div class="vicon neg">!</div><span>' + a + '</span></div>'
+  ).join('');
+  document.getElementById('verdictBox').innerHTML =
+    '<div class="verdict-title">' + d.modele + '</div>' +
+    '<div class="verdict-grid"><div>' + pos + '</div><div>' + neg + '</div></div>';
+
+  const sorted = [...d.annonces].sort((a, b) => a.km - b.km);
+  document.getElementById('annoncesBox').innerHTML = sorted.map(a => {
+    const isGood = a.km >= d.zoneAchatKmMin && a.km <= d.zoneAchatKmMax;
+    const isBad  = a.km > d.zoneReventeKmMax;
+    const bc = isGood ? 'badge-good' : isBad ? 'badge-bad' : 'badge-warn';
+    const bl = isGood ? 'Zone idéale' : isBad ? 'À éviter' : 'Acceptable';
+    return '<div class="annonce-row">' +
+      '<div class="annonce-left"><span class="annonce-km">' + fmtKm(a.km) + '</span><span class="annonce-age">' + a.age + ' an' + (a.age > 1 ? 's' : '') + ' · ' + a.etat + '</span></div>' +
+      '<div class="annonce-right"><span class="badge ' + bc + '">' + bl + '</span><span class="annonce-prix">' + fmt(a.prix) + '</span></div>' +
+      '</div>';
+  }).join('');
+
+  document.getElementById('buyZone').innerHTML =
+    'Acheter entre <strong>' + fmtKm(d.zoneAchatKmMin) + '</strong> et <strong>' + fmtKm(d.zoneAchatKmMax) + '</strong>.<br><br>' + d.raisonAchat;
+  document.getElementById('sellZone').innerHTML =
+    'Revendre avant <strong>' + fmtKm(d.zoneReventeKmMax) + '</strong>.<br><br>' + d.raisonRevente;
+  document.getElementById('srcNote').textContent = 'Sources : ' + d.sources;
+
+  drawChart(sorted, d.zoneAchatKmMin, d.zoneAchatKmMax, d.zoneReventeKmMax);
+}
+
+function mkMetric(label, val, sub, cls) {
+  return '<div class="metric ' + cls + '"><div class="mlabel">' + label + '</div><div class="mval">' + val + '</div><div class="msub">' + sub + '</div></div>';
+}
+
+function drawChart(annonces, buyMin, buyMax, sellMax) {
+  const pts = annonces.map(a => ({ x: a.km, y: a.prix }));
+  const colors = pts.map(p => p.x >= buyMin && p.x <= buyMax ? '#3DDC84' : p.x > sellMax ? '#FF6B5B' : '#5B8FF9');
+
+  if (chartInst) chartInst.destroy();
+  chartInst = new Chart(document.getElementById('mktChart'), {
+    type: 'scatter',
+    data: { datasets: [{ data: pts, backgroundColor: colors, pointRadius: 9, pointHoverRadius: 12 }] },
+    options: {
+      responsive: true, maintainAspectRatio: false,
+      plugins: {
+        legend: { display: false },
+        tooltip: {
+          backgroundColor: '#1E242C', borderColor: 'rgba(255,255,255,0.1)', borderWidth: 1,
+          titleColor: '#F0EDE8', bodyColor: '#7A8290',
+          callbacks: { label: ctx => Math.round(ctx.parsed.x / 1000) + 'k km — ' + Math.round(ctx.parsed.y).toLocaleString('fr-FR') + ' €' }
+        }
+      },
+      scales: {
+        x: { title: { display: true, text: 'Kilométrage', color: '#7A8290', font: { size: 12 } }, ticks: { color: '#7A8290', callback: v => (v/1000)+'k', font: { size: 12 } }, grid: { color: 'rgba(255,255,255,0.05)' } },
+        y: { title: { display: true, text: 'Prix (€)', color: '#7A8290', font: { size: 12 } }, ticks: { color: '#7A8290', callback: v => (v/1000).toFixed(0)+'k €', font: { size: 12 } }, grid: { color: 'rgba(255,255,255,0.05)' } }
+      }
+    }
+  });
+}
+
+document.getElementById('carInput').addEventListener('keydown', e => { if (e.key === 'Enter') startSearch(); });
+</script>
+</body>
+</html>
